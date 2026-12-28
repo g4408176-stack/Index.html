@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Крутилка Газявы</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, Arial, sans-serif;
+    background: radial-gradient(circle at top, #1e293b, #0f172a);
+    color: #fff; min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 1rem; user-select: none;
+  }
+  h1 { font-size: 1.4rem; margin-bottom: 0.4rem; text-align: center; }
+
+  /* ====== МЕНЮ ====== */
+  .menu {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 1.2rem; max-width: 400px; text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .menu h1 {
+    font-size: 2.2rem; margin: 0;
+    background: linear-gradient(135deg, #4ade80, #fbbf24);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .menu .subtitle { color: #94a3b8; font-size: 0.95rem; }
+  .menu .play-btn {
+    font-size: 1.4rem; font-weight: bold; padding: 1rem 3rem;
+    border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff; cursor: pointer; box-shadow: 0 8px 0 #14532d;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .menu .play-btn:active {
+    transform: translateY(5px); box-shadow: 0 3px 0 #14532d;
+  }
+  .menu .authors-btn {
+    font-size: 1rem; font-weight: bold; padding: 0.7rem 2rem;
+    border: 2px solid #334155; border-radius: 999px;
+    background: #1e293b; color: #93c5fd; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .menu .authors-btn:hover { border-color: #93c5fd; background: #1e3a5f; }
+
+  /* ====== АВТОРЫ ====== */
+  .authors-screen {
+    display: none; flex-direction: column; align-items: center;
+    gap: 1rem; max-width: 400px; text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+  .authors-screen.active { display: flex; }
+  .authors-screen h2 { font-size: 1.6rem; color: #fbbf24; }
+  .author-card {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; width: 100%; max-width: 320px;
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 14px; padding: 0.8rem 1.2rem;
+  }
+  .author-card .name { font-weight: bold; font-size: 1rem; }
+  .author-card .role { color: #94a3b8; font-size: 0.85rem; }
+  .back-authors-btn {
+    font-size: 1rem; font-weight: bold; padding: 0.7rem 2rem;
+    border: 2px solid #334155; border-radius: 999px;
+    background: #1e293b; color: #f87171; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .back-authors-btn:hover { border-color: #f87171; background: #3f1d1d; }
+
+  /* ====== ИГРА ====== */
+  #gameScreen { display: none; flex-direction: column; align-items: center; }
+  #gameScreen.active { display: flex; }
+  #menuScreen.hidden, #authorsScreen.hidden { display: none; }
+
+  .top-bar {
+    display: flex; gap: 0.4rem; align-items: center;
+    margin-bottom: 0.5rem; flex-wrap: wrap; justify-content: center;
+  }
+  .counter {
+    font-size: 1rem; background: #1e293b; padding: 0.4rem 0.9rem;
+    border-radius: 999px; border: 1px solid #334155; transition: transform 0.15s;
+  }
+  .counter.bump { transform: scale(1.15); }
+  .counter span { color: #4ade80; font-weight: bold; }
+  .record {
+    font-size: 0.78rem; background: #1e293b; padding: 0.4rem 0.8rem;
+    border-radius: 999px; border: 1px solid #334155; color: #fbbf24;
+  }
+  .reset-btn, .back-btn {
+    font-size: 0.78rem; background: #1e293b; border: 1px solid #334155;
+    color: #f87171; padding: 0.4rem 0.8rem; border-radius: 999px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .reset-btn:hover, .back-btn:hover { border-color: #f87171; background: #3f1d1d; }
+  .back-btn { color: #93c5fd; }
+  .back-btn:hover { border-color: #93c5fd; background: #1e3a5f; }
+
+  .chance-picker {
+    display: flex; flex-wrap: wrap; gap: 0.35rem;
+    justify-content: center; max-width: 400px; margin-bottom: 0.5rem;
+  }
+  .chance-btn {
+    font-size: 0.8rem; font-weight: bold; padding: 0.4rem 0.7rem;
+    border-radius: 999px; border: 2px solid #334155; background: #1e293b;
+    color: #cbd5e1; cursor: pointer; transition: all 0.15s;
+  }
+  .chance-btn:hover:not(:disabled) { border-color: #64748b; }
+  .chance-btn.active {
+    background: #22c55e; border-color: #4ade80; color: #fff;
+    box-shadow: 0 0 12px rgba(34,197,94,0.6);
+  }
+  .chance-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .chance-btn small { display: block; font-weight: normal; font-size: 0.6rem; opacity: 0.85; }
+
+  .game { position: relative; width: 340px; height: 340px; margin: 0.5rem 0; }
+  .ball {
+    position: absolute; top: 50%; left: 50%;
+    width: 90px; height: 90px; transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8);
+    box-shadow: 0 0 30px rgba(59,130,246,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; z-index: 5;
+  }
+  .ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 14px solid #334155; z-index: 4;
+  }
+  .wheel-bg {
+    position: absolute; inset: 0; border-radius: 50%; background: #ef4444;
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 56%);
+    mask: radial-gradient(circle, transparent 55%, #000 56%);
+    opacity: 0.35;
+  }
+  .zone {
+    position: absolute; inset: 0; border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 56%);
+    mask: radial-gradient(circle, transparent 55%, #000 56%);
+    transition: opacity 0.2s;
+  }
+  .zone-gold {
+    animation: goldPulse 0.8s ease-in-out infinite;
+    z-index: 3;
+  }
+  @keyframes goldPulse {
+    0%, 100% { filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 0 22px #f59e0b); }
+    50%      { filter: drop-shadow(0 0 24px #fff7cc) drop-shadow(0 0 40px #fbbf24); }
+  }
+  .arrow {
+    position: absolute; top: 50%; left: 50%;
+    width: 0; height: 0; transform-origin: 0 0;
+    transition: transform 3.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 6;
+  }
+  .arrow::before {
+    content: "🍶"; position: absolute; left: -20px; top: -168px;
+    font-size: 2.6rem; line-height: 1;
+    filter: drop-shadow(0 0 8px rgba(250,204,21,0.9));
+  }
+  .selected-label {
+    position: absolute; bottom: 6px; left: 50%;
+    transform: translateX(-50%); font-size: 0.7rem; font-weight: bold;
+    color: #fff; background: rgba(15,23,42,0.85);
+    padding: 0.2rem 0.5rem; border-radius: 999px;
+    border: 1px solid #334155; z-index: 7; white-space: nowrap;
+  }
+  .selected-label .gold { color: #fbbf24; }
+  .spin-btn {
+    font-size: 1.05rem; font-weight: bold; padding: 0.85rem 2rem;
+    border: none; border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff; cursor: pointer; box-shadow: 0 6px 0 #14532d;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .spin-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #14532d; }
+  .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .message {
+    margin-top: 0.7rem; font-size: 1rem; min-height: 1.6rem;
+    text-align: center; font-weight: bold;
+  }
+  .message.win { color: #4ade80; }
+  .message.lose { color: #f87171; }
+  .message.big { color: #fbbf24; }
+  .message.gold { color: #fde047; text-shadow: 0 0 10px #f59e0b; }
+  .babushki {
+    position: absolute; font-size: 1.5rem;
+    animation: bob 2s ease-in-out infinite; z-index: 1;
+  }
+  .b1 { top: 10px; left: 10px; }
+  .b2 { bottom: 10px; right: 10px; animation-delay: 0.5s; }
+  .b3 { top: 15px; right: 15px; animation-delay: 1s; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .thief {
+    position: absolute; top: 50%; left: 50%; font-size: 2.2rem;
+    z-index: 10; pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.6); opacity: 0;
+  }
+  .thief.run { animation: stealRun 1.2s ease-out forwards; }
+  @keyframes stealRun {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+    20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    100% { opacity: 0; transform: translate(-50%, -220%) scale(1.6) rotate(-20deg); }
+  }
+  .hint {
+    margin-top: 0.6rem; font-size: 0.75rem; color: #94a3b8;
+    text-align: center; max-width: 400px; line-height: 1.4;
+  }
+  .sound-toggle {
+    position: fixed; top: 12px; right: 12px; font-size: 1.1rem;
+    background: #1e293b; border: 1px solid #334155; color: #fff;
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer; z-index: 100;
+  }
+  .sound-toggle:hover { border-color: #64748b; }
+</style>
+</head>
+<body>
+
+  <button class="sound-toggle" id="soundToggle" title="Звук">🔊</button>
+
+  <!-- ====== НАЧАЛЬНОЕ МЕНЮ ====== -->
+  <div class="menu" id="menuScreen">
+    <h1>🎰 Крутилка Газявы</h1>
+    <div class="subtitle">Крути чекушку, собирай газяву, не дай бабушкам украсть!</div>
+    <button class="play-btn" id="playBtn">Крутить! 🍶</button>
+    <button class="authors-btn" id="authorsBtn">Авторы</button>
+  </div>
+
+  <!-- ====== ЭКРАН АВТОРОВ ====== -->
+  <div class="authors-screen" id="authorsScreen">
+    <h2>Авторы</h2>
+    <div class="author-card">
+      <div class="name">Глiб Крутi</div>
+      <div class="role">666 про</div>
+    </div>
+    <div class="author-card">
+      <div class="name">Матвiй Крутi</div>
+      <div class="role">778 про</div>
+    </div>
+    <button class="back-authors-btn" id="backAuthorsBtn">Назад</button>
+  </div>
+
+  <!-- ====== ИГРА ====== -->
+  <div id="gameScreen">
+
+    <h1>🎰 Крутилка Газявы</h1>
+
+    <div class="top-bar">
+      <div class="counter" id="counterBox">Газява: <span id="counter">10</span></div>
+      <div class="record" id="record">🏆 Рекорд: 10</div>
+      <button class="reset-btn" id="resetBtn">Сброс</button>
+      <button class="back-btn" id="backBtn">В меню</button>
+    </div>
+
+    <div class="chance-picker" id="chancePicker"></div>
+
+    <div class="game">
+      <div class="wheel-bg"></div>
+      <div class="zone" id="activeZone"></div>
+      <div class="zone" id="goldZone"></div>
+      <div class="ring"></div>
+      <div class="babushki b1">👵</div>
+      <div class="babushki b2">👵</div>
+      <div class="babushki b3">👵</div>
+      <div class="ball">🔮</div>
+      <div class="arrow" id="arrow"></div>
+      <div class="selected-label" id="selectedLabel">Выбери шанс</div>
+      <div class="thief" id="thief">👵💰</div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">Крутить! 🍶</button>
+    <div class="message" id="message"></div>
+    <div class="hint">
+      Выбери процент. <b style="color:#fbbf24">Золотая зона ×5 — в середине</b> нижнего сектора.
+      Больше процент → шире зона. Промах — бабушка-вор крадёт 1 газяву.
+    </div>
+  </div>
+
+<script>
+  // ====== ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ ======
+  const menuScreen = document.getElementById('menuScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const authorsScreen = document.getElementById('authorsScreen');
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    menuScreen.classList.add('hidden');
+    gameScreen.classList.add('active');
+    ensureAudio();
+    beep(660, 0.1, 'sine', 0.15, 0);
+    beep(880, 0.15, 'sine', 0.15, 0.1);
+  });
+
+  document.getElementById('authorsBtn').addEventListener('click', () => {
+    menuScreen.classList.add('hidden');
+    authorsScreen.classList.add('active');
+  });
+
+  document.getElementById('backAuthorsBtn').addEventListener('click', () => {
+    authorsScreen.classList.remove('active');
+    menuScreen.classList.remove('hidden');
+  });
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    if (spinning) return;
+    gameScreen.classList.remove('active');
+    menuScreen.classList.remove('hidden');
+  });
+
+  // ====== ЗОНЫ ======
+  const CHANCES = [
+    { percent: 75, reward: 1, color: '#f97316', arcWidth: 280, goldWidth: 40 },
+    { percent: 50, reward: 2, color: '#eab308', arcWidth: 240, goldWidth: 120 },
+    { percent: 35, reward: 3, color: '#22c55e', arcWidth: 200, goldWidth: 40 },
+    { percent: 20, reward: 4, color: '#06b6d4', arcWidth: 170, goldWidth: 30 },
+    { percent: 10, reward: 5, color: '#3b82f6', arcWidth: 140, goldWidth: 20 },
+    { percent: 1,  reward: 6, color: '#a855f7', arcWidth: 100, goldWidth: 12 },
+  ];
+
+  const GOLD_MULTIPLIER = 5;
+  const CENTER = 180;
+
+  let selected = null;
+  const activeZone = document.getElementById('activeZone');
+  const goldZone = document.getElementById('goldZone');
+  const selectedLabel = document.getElementById('selectedLabel');
+  const chancePicker = document.getElementById('chancePicker');
+  const chanceBtns = [];
+
+  CHANCES.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'chance-btn';
+    btn.innerHTML = `${c.percent}%<small>+${c.reward} 🔮 / ×5</small>`;
+    btn.style.borderColor = c.color;
+    btn.addEventListener('click', () => selectChance(c));
+    chancePicker.appendChild(btn);
+    chanceBtns.push({ btn, data: c });
+  });
+
+  function selectChance(c) {
+    if (spinning) return;
+    selected = c;
+    chanceBtns.forEach(({ btn, data }) => {
+      const isActive = data === c;
+      btn.classList.toggle('active', isActive);
+      btn.style.borderColor = isActive ? '#4ade80' : data.color;
+    });
+    const nStart = CENTER - c.arcWidth / 2;
+    const nEnd   = CENTER + c.arcWidth / 2;
+    const gStart = CENTER - c.goldWidth / 2;
+    const gEnd   = CENTER + c.goldWidth / 2;
+
+    activeZone.style.background = `conic-gradient(
+      transparent 0deg ${nStart}deg,
+      ${c.color} ${nStart}deg ${nEnd}deg,
+      transparent ${nEnd}deg 360deg
+    )`;
+    activeZone.style.filter = `drop-shadow(0 0 8px ${c.color})`;
+
+    goldZone.style.background = `conic-gradient(
+      transparent 0deg ${gStart}deg,
+      #b45309 ${gStart}deg ${gStart + 3}deg,
+      #fde047 ${gStart + 3}deg ${gStart + 10}deg,
+      #fbbf24 ${gStart + 10}deg ${gEnd - 10}deg,
+      #fde047 ${gEnd - 10}deg ${gEnd - 3}deg,
+      #b45309 ${gEnd - 3}deg ${gEnd}deg,
+      transparent ${gEnd}deg 360deg
+    )`;
+
+    c._nStart = nStart; c._nEnd = nEnd;
+    c._gStart = gStart; c._gEnd = gEnd;
+    selectedLabel.innerHTML = `${c.percent}% → +${c.reward} 🔮 | <span class="gold">золото ×5</span>`;
+    message.textContent = '';
+    message.className = 'message';
+  }
+
+  // ====== ЗВУК ======
+  let audioCtx = null;
+  let soundEnabled = true;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(freq, duration = 0.15, type = 'sine', gain = 0.15, when = 0) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    const t = audioCtx.currentTime + when;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + duration);
+  }
+  function playSpin() { for (let i = 0; i < 12; i++) beep(600 + i * 20, 0.05, 'square', 0.06, i * 0.25); }
+  function playWin() { beep(523, 0.15, 'sine', 0.2, 0); beep(659, 0.15, 'sine', 0.2, 0.15); beep(784, 0.25, 'sine', 0.2, 0.30); }
+  function playBig() { beep(523, 0.12, 'triangle', 0.22, 0); beep(659, 0.12, 'triangle', 0.22, 0.12); beep(784, 0.12, 'triangle', 0.22, 0.24); beep(1047, 0.35, 'triangle', 0.25, 0.36); }
+  function playGold() { [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.18, 'sawtooth', 0.18, i * 0.1)); }
+  function playLose() { beep(300, 0.2, 'sawtooth', 0.2, 0); beep(200, 0.3, 'sawtooth', 0.2, 0.15); beep(120, 0.4, 'sawtooth', 0.2, 0.35); }
+  const soundToggle = document.getElementById('soundToggle');
+  soundToggle.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled) ensureAudio();
+  });
+
+  // ====== СЧЁТ + РЕКОРД ======
+  const counterEl = document.getElementById('counter');
+  const counterBox = document.getElementById('counterBox');
+  const recordEl = document.getElementById('record');
+  const STORAGE_KEY = 'gasyava_counter';
+  const RECORD_KEY = 'gasyava_record';
+  let gasyava = 10;
+  let record = 10;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null && !isNaN(+saved)) gasyava = Math.max(0, Math.floor(+saved));
+    const rec = localStorage.getItem(RECORD_KEY);
+    if (rec !== null && !isNaN(+rec)) record = Math.max(10, Math.floor(+rec));
+  } catch (e) {}
+  function updateCounter(bump = false) {
+    counterEl.textContent = gasyava;
+    try { localStorage.setItem(STORAGE_KEY, String(gasyava)); } catch (e) {}
+    if (gasyava > record) {
+      record = gasyava;
+      try { localStorage.setItem(RECORD_KEY, String(record)); } catch (e) {}
+    }
+    recordEl.textContent = `🏆 Рекорд: ${record}`;
+    if (bump) {
+      counterBox.classList.add('bump');
+      setTimeout(() => counterBox.classList.remove('bump'), 160);
+    }
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (spinning) return;
+    gasyava = 10;
+    updateCounter(true);
+    message.textContent = 'Счёт сброшен до 10';
+    message.className = 'message';
+    spinBtn.disabled = false;
+  });
+
+  // ====== ЛОГИКА ======
+  const arrow = document.getElementById('arrow');
+  const spinBtn = document.getElementById('spinBtn');
+  const message = document.getElementById('message');
+  const thief = document.getElementById('thief');
+  let currentAngle = 0;
+  let spinning = false;
+
+  function normalizeAngle(a) { return ((a % 360) + 360) % 360; }
+  function setChanceBtnsDisabled(disabled) { chanceBtns.forEach(({ btn }) => btn.disabled = disabled); }
+  function runThief() { thief.classList.remove('run'); void thief.offsetWidth; thief.classList.add('run'); }
+
+  function spin() {
+    if (spinning) return;
+    if (!selected) {
+      message.textContent = 'Сначала выбери процент кнопкой!';
+      message.className = 'message lose';
+      playLose();
+      return;
+    }
+    if (gasyava <= 0) {
+      message.textContent = 'Газява кончилась! Нажми «Сброс».';
+      message.className = 'message lose';
+      spinBtn.disabled = true;
+      return;
+    }
+    spinning = true;
+    spinBtn.disabled = true;
+    setChanceBtnsDisabled(true);
+    message.textContent = `Крутим чекушку на ${selected.percent}%...`;
+    message.className = 'message';
+    ensureAudio();
+    playSpin();
+    const extraTurns = 3 + Math.floor(Math.random() * 3);
+    const randomSector = Math.random() * 360;
+    const targetAngle = currentAngle + extraTurns * 360 + randomSector;
+    arrow.style.transition = 'transform 3.2s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    arrow.style.transform = `rotate(${targetAngle}deg)`;
+    setTimeout(() => {
+      currentAngle = targetAngle;
+      const a = normalizeAngle(targetAngle);
+      const inGold   = a >= selected._gStart && a <= selected._gEnd;
+      const inNormal = a >= selected._nStart && a <= selected._nEnd;
+      if (inGold) {
+        const gain = selected.reward * GOLD_MULTIPLIER;
+        gasyava += gain;
+        message.textContent = `🌟 ЗОЛОТО ×5! ${selected.percent}% → +${gain} газяв!`;
+        message.className = 'message gold';
+        playGold();
+      } else if (inNormal) {
+        gasyava += selected.reward;
+        if (selected.reward >= 5) {
+          message.textContent = `💎 Джекпот! ${selected.percent}% → +${selected.reward} газяв!`;
+          message.className = 'message big';
+          playBig();
+        } else {
+          message.textContent = `🎉 Попал! ${selected.percent}% → +${selected.reward} газяв`;
+          message.className = 'message win';
+          playWin();
+        }
+      } else {
+        gasyava = Math.max(0, gasyava - 1);
+        message.textContent = `💀 Мимо! Бабушка-вор украла 1 газяву!`;
+        message.className = 'message lose';
+        runThief();
+        playLose();
+      }
+      updateCounter(true);
+      spinning = false;
+      spinBtn.disabled = gasyava <= 0;
+      setChanceBtnsDisabled(false);
+      if (gasyava <= 0) {
+        message.textContent = '💀 Газява кончилась! Нажми «Сброс».';
+        message.className = 'message lose';
+      }
+    }, 3200);
+  }
+
+  spinBtn.addEventListener('click', spin);
+  arrow.style.transform = 'rotate(0deg)';
+  updateCounter();
+</script>
+
+</body>
+</html>
